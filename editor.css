@@ -1,0 +1,63 @@
+/* Cascading Redirect Dropdowns — editor styles (tree builder) */
+
+.crd-modal {
+	max-width: 720px;
+	width: 90vw;
+}
+
+.crd-builder-help {
+	margin: 0 0 12px;
+	color: #757575;
+	font-size: 12px;
+}
+
+.crd-node {
+	padding-top: 6px;
+}
+
+.crd-node-children {
+	margin-left: 18px;
+	padding-left: 14px;
+	border-left: 2px solid #e0e0e0;
+}
+
+.crd-node-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.crd-node-row .crd-field {
+	flex: 1 1 0;
+}
+
+.crd-node-row .components-base-control,
+.crd-node-row .components-base-control__field {
+	margin-bottom: 0;
+}
+
+.crd-haskids {
+	flex: 1 1 0;
+	color: #757575;
+	font-size: 12px;
+}
+
+.crd-node-actions {
+	display: flex;
+	gap: 2px;
+	flex: 0 0 auto;
+}
+
+.crd-add {
+	margin: 8px 0 2px;
+}
+
+.crd-modal-footer {
+	margin-top: 16px;
+	display: flex;
+	justify-content: flex-end;
+}
+
+.crd-cascade--editor .crd-canvas-edit {
+	flex: 0 0 auto;
+}

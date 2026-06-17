@@ -1,0 +1,75 @@
+/* Cascading Redirect Dropdowns
+   Light-touch styling: layout only, so the theme's own form styles apply. */
+
+.crd-cascade {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	align-items: center;
+}
+
+.crd-cascade select.crd-level {
+	flex: 1 1 180px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 0.45em 0.6em;
+	font: inherit;
+}
+
+.crd-cascade select.crd-level:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.crd-cascade .crd-go {
+	flex: 0 0 auto;
+	padding: 0.45em 1.1em;
+	cursor: pointer;
+	font: inherit;
+}
+
+.crd-cascade .crd-go:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+/* Stack vertically on small screens */
+@media ( max-width: 480px ) {
+	.crd-cascade:not( .crd-cascade--nav ) {
+		flex-direction: column;
+		align-items: stretch;
+	}
+}
+
+/* --- Nav variant: compact, inline with menu items --- */
+
+.crd-cascade--nav {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: 0.35em;
+	align-items: center;
+}
+
+.crd-cascade--nav select.crd-level {
+	flex: 0 1 auto;
+	width: auto;
+	max-width: 11em;
+	padding: 0.3em 0.5em;
+	font-size: inherit;
+}
+
+.crd-cascade--nav .crd-go {
+	padding: 0.3em 0.8em;
+}
+
+/* Inside the mobile navigation overlay the menu stacks vertically,
+   so let the dropdowns stack too. */
+.wp-block-navigation__responsive-container.is-menu-open .crd-cascade--nav {
+	flex-direction: column;
+	align-items: stretch;
+	width: 100%;
+}
+
+.wp-block-navigation__responsive-container.is-menu-open .crd-cascade--nav select.crd-level {
+	max-width: none;
+}

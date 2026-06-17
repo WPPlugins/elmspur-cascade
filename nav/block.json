@@ -1,0 +1,60 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "crd/cascading-redirect-nav",
+	"title": "Cascading Dropdowns — Menu Item",
+	"category": "widgets",
+	"icon": "randomize",
+	"description": "A compact cascading dropdown that lives inside the Navigation block, inline with your menu links.",
+	"keywords": [
+		"dropdown",
+		"redirect",
+		"menu"
+	],
+	"textdomain": "elmspur-cascade",
+	"parent": [
+		"core/navigation"
+	],
+	"supports": {
+		"html": false,
+		"reusable": false
+	},
+	"attributes": {
+		"menuData": {
+			"type": "string",
+			"default": "[\n  {\n    \"label\": \"Category A\",\n    \"children\": [\n      {\n        \"label\": \"Subcategory A1\",\n        \"children\": [\n          { \"label\": \"Page one\", \"url\": \"https://example.com/a/a1/one\" },\n          { \"label\": \"Page two\", \"url\": \"https://example.com/a/a1/two\" }\n        ]\n      }\n    ]\n  }\n]"
+		},
+		"placeholder1": {
+			"type": "string",
+			"default": "Go to…"
+		},
+		"placeholder2": {
+			"type": "string",
+			"default": "Then…"
+		},
+		"placeholder3": {
+			"type": "string",
+			"default": "Finally…"
+		},
+		"autoRedirect": {
+			"type": "boolean",
+			"default": true
+		},
+		"newTab": {
+			"type": "boolean",
+			"default": false
+		},
+		"buttonLabel": {
+			"type": "string",
+			"default": "Go"
+		},
+		"savedMenuId": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"editorScript": "crd-cascading-redirect-editor-script",
+	"editorStyle": "crd-cascading-redirect-editor-style",
+	"viewScript": "crd-cascading-redirect-view-script",
+	"style": "crd-cascading-redirect-style"
+}

@@ -1,0 +1,66 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "crd/cascading-redirect",
+	"title": "Cascading Redirect Dropdowns",
+	"category": "widgets",
+	"icon": "randomize",
+	"description": "Dependent dropdowns: each selection filters the next level, and the final choice redirects the visitor.",
+	"keywords": [
+		"dropdown",
+		"redirect",
+		"cascading",
+		"select",
+		"menu"
+	],
+	"textdomain": "elmspur-cascade",
+	"supports": {
+		"html": false,
+		"align": [
+			"wide",
+			"full"
+		],
+		"spacing": {
+			"margin": true,
+			"padding": true
+		}
+	},
+	"attributes": {
+		"menuData": {
+			"type": "string",
+			"default": "[\n  {\n    \"label\": \"Category A\",\n    \"children\": [\n      {\n        \"label\": \"Subcategory A1\",\n        \"children\": [\n          { \"label\": \"Page one\", \"url\": \"https://example.com/a/a1/one\" },\n          { \"label\": \"Page two\", \"url\": \"https://example.com/a/a1/two\" }\n        ]\n      },\n      {\n        \"label\": \"Subcategory A2\",\n        \"children\": [\n          { \"label\": \"Page one\", \"url\": \"https://example.com/a/a2/one\" },\n          { \"label\": \"Page two\", \"url\": \"https://example.com/a/a2/two\" }\n        ]\n      }\n    ]\n  },\n  {\n    \"label\": \"Category B\",\n    \"children\": [\n      {\n        \"label\": \"Subcategory B1\",\n        \"children\": [\n          { \"label\": \"Page one\", \"url\": \"https://example.com/b/b1/one\" }\n        ]\n      }\n    ]\n  }\n]"
+		},
+		"placeholder1": {
+			"type": "string",
+			"default": "Select a category…"
+		},
+		"placeholder2": {
+			"type": "string",
+			"default": "Select an option…"
+		},
+		"placeholder3": {
+			"type": "string",
+			"default": "Select a destination…"
+		},
+		"autoRedirect": {
+			"type": "boolean",
+			"default": false
+		},
+		"newTab": {
+			"type": "boolean",
+			"default": false
+		},
+		"buttonLabel": {
+			"type": "string",
+			"default": "Go"
+		},
+		"savedMenuId": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"editorScript": "file:./editor.js",
+	"editorStyle": "file:./editor.css",
+	"viewScript": "file:./view.js",
+	"style": "file:./style.css"
+}
