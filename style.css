@@ -33,11 +33,25 @@
 	cursor: not-allowed;
 }
 
+/* Auto-redirect mode hides the Go button; view.js removes this class to
+   reveal it as a click-to-go fallback on Safari/iOS, where an automatic
+   redirect from a <select> change is blocked. */
+.crd-cascade .crd-go--auto {
+	display: none;
+}
+
 /* Stack vertically on small screens */
 @media ( max-width: 480px ) {
 	.crd-cascade:not( .crd-cascade--nav ) {
 		flex-direction: column;
 		align-items: stretch;
+	}
+	/* In a column the 180px flex-basis would become the select's *height*,
+	   making each dropdown an oversized box. Reset to auto height and let it
+	   fill the stacked width. */
+	.crd-cascade:not( .crd-cascade--nav ) select.crd-level {
+		flex: 0 0 auto;
+		width: 100%;
 	}
 }
 

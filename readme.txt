@@ -4,7 +4,7 @@ Tags: cascading dropdown, dropdown redirect, dependent dropdown, block editor, r
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,10 @@ An array of items. Each item has a "label" and either "children" (an array of mo
 * Placeholder text for each level.
 
 == Changelog ==
+
+= 1.4.1 =
+* Fix: on Safari and iOS, "Redirect immediately" could fail to navigate because WebKit does not treat a dropdown change as a user gesture (and blocks new-tab redirects as popups). These browsers now automatically show the Go button as a click-to-go fallback; all other browsers are unchanged.
+* Fix: stacked dropdowns no longer render as oversized boxes on narrow screens.
 
 = 1.4.0 =
 * Cascade depth is no longer gated behind a license — menus can use up to 5 dependent levels for everyone, both in the visual builder and on the front end.

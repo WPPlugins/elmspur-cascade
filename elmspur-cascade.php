@@ -3,7 +3,7 @@
  * Plugin Name:       Elmspur Cascade – Dropdown Redirect
  * Plugin URI:        https://elmspur.com/
  * Description:       A cascading dropdown redirect block for the WordPress block editor. Visitors pick from dependent dropdowns and are redirected to the matching URL. No form builder needed.
- * Version:           1.4.0
+ * Version:           1.4.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Elmspur
@@ -153,11 +153,15 @@ function crd_render_block( $attributes, $content = '', $block = null ) {
 			</select>
 		<?php endforeach; ?>
 
-		<?php if ( ! $auto_redirect ) : ?>
-			<button type="button" class="crd-go wp-element-button" disabled>
+			<?php
+			// In auto-redirect mode the button is hidden (crd-go--auto); view.js
+			// un-hides it as a click-to-go fallback on Safari/iOS, where an
+			// automatic redirect from a <select> change is blocked.
+			$go_classes = 'crd-go wp-element-button' . ( $auto_redirect ? ' crd-go--auto' : '' );
+			?>
+			<button type="button" class="<?php echo esc_attr( $go_classes ); ?>" disabled>
 				<?php echo esc_html( $button_label ); ?>
 			</button>
-		<?php endif; ?>
 	</div>
 	<?php
 	return ob_get_clean();

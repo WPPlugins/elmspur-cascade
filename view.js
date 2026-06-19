@@ -12,6 +12,25 @@
 ( function () {
 	'use strict';
 
+	/**
+	 * WebKit-based browsers — desktop Safari and *every* browser on iOS/iPadOS
+	 * (which are all WebKit under the hood) — do not treat a <select> change as
+	 * a trusted user gesture. An automatic redirect from that change is
+	 * unreliable, and a new-tab window.open() is blocked outright as a popup.
+	 * On those browsers we fall back to the click-to-go button: a click is
+	 * always a trusted gesture, so navigation works.
+	 */
+	function needsClickFallback() {
+		var ua = navigator.userAgent;
+		var isIOS = /iP(ad|hone|od)/.test( ua ) ||
+			( navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 );
+		var isDesktopSafari = /Safari\//.test( ua ) && /Version\//.test( ua ) &&
+			! /Chrom(e|ium)|Edg|OPR|Android/.test( ua );
+		return isIOS || isDesktopSafari;
+	}
+
+	var SAFARI_FALLBACK = needsClickFallback();
+
 	function initCascade( root ) {
 		var data;
 		try {
@@ -25,6 +44,13 @@
 		var autoRedirect = root.getAttribute( 'data-auto' ) === '1';
 		var newTab = root.getAttribute( 'data-newtab' ) === '1';
 		var selectedUrl = '';
+
+		// On Safari/iOS, automatic redirect is unreliable, so route the final
+		// selection through the Go button (revealed here) instead.
+		var useButton = ! autoRedirect || SAFARI_FALLBACK;
+		if ( autoRedirect && SAFARI_FALLBACK && button ) {
+			button.classList.remove( 'crd-go--auto' );
+		}
 
 		function populate( select, items ) {
 			// Keep only the placeholder option, then add the new items.
@@ -107,10 +133,10 @@
 
 				if ( item.url && ! hasNextLevel ) {
 					selectedUrl = item.url;
-					if ( autoRedirect ) {
-						go();
-					} else if ( button ) {
+					if ( useButton && button ) {
 						button.disabled = false;
+					} else {
+						go();
 					}
 				}
 			} );
