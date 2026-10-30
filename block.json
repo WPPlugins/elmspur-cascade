@@ -2,6 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "crd/cascading-redirect",
+	"version": "1.5.0",
 	"title": "Cascading Redirect Dropdowns",
 	"category": "widgets",
 	"icon": "randomize",
@@ -55,6 +56,32 @@
 			"default": "Go"
 		},
 		"savedMenuId": {
+			"type": "string",
+			"default": ""
+		},
+		"colorMode": {
+			"type": "string",
+			"enum": [
+				"theme",
+				"light",
+				"dark",
+				"auto"
+			],
+			"default": "theme"
+		},
+		"selectTextColor": {
+			"type": "string",
+			"default": ""
+		},
+		"selectBgColor": {
+			"type": "string",
+			"default": ""
+		},
+		"selectTextColorDark": {
+			"type": "string",
+			"default": ""
+		},
+		"selectBgColorDark": {
 			"type": "string",
 			"default": ""
 		}

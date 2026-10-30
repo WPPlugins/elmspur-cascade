@@ -4,7 +4,7 @@ Tags: cascading dropdown, dropdown redirect, dependent dropdown, block editor, r
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,7 @@ Each dropdown filters the next: choosing a value in one level determines the opt
 * **Redirect immediately** on final selection, or show a button the visitor clicks to go.
 * **Open in a new tab** option.
 * **Custom placeholder text** for each level.
+* **Dropdown colors (light & dark mode)** — choose Theme default, Light, Dark, or Auto (follows the visitor's system light/dark setting), and set custom dropdown text and background colors in any mode — with separate light and dark pairs in Auto.
 * **Navigation block variant** — a compact version that lives inside the core Navigation block, inline with your other menu links.
 * Wide and full alignment support; inherits your theme's button styles.
 * No form builder required. No shortcodes. No build step.
@@ -46,6 +47,9 @@ A separate add-on, distributed from elmspur.com (not from WordPress.org), adds s
 4. Click **Open menu builder** in the block sidebar to build your dropdown tree, adding a URL to each item that should be a destination.
 
 == Frequently Asked Questions ==
+
+= The dropdown text is invisible on my dark theme. How do I fix it? =
+Some dark themes set light text but leave the browser's white dropdown background. Select the block, open "Dropdown colors" in the sidebar, and set Color mode to Dark (or Auto if your site follows the visitor's system setting). You can also pick exact colors under "Custom dropdown colors".
 
 = Does this require a form plugin? =
 No. Elmspur Cascade is a standalone native block with no dependencies. Install and activate it, and the block is immediately available in the editor.
@@ -93,8 +97,14 @@ An array of items. Each item has a "label" and either "children" (an array of mo
 * Open in a new tab.
 * Button label.
 * Placeholder text for each level.
+* Dropdown colors — color mode (Theme default, Light, Dark, Auto).
+* Custom dropdown colors — text and background, in any color mode (light and dark pairs in Auto).
 
 == Changelog ==
+
+= 1.5.0 =
+* New: "Dropdown colors" setting — Theme default, Light, Dark, or Auto (follows the visitor's system light/dark preference). Fixes white-on-white dropdown text on dark themes.
+* New: custom dropdown text and background colors, with a separate dark-mode pair when using Auto. Picking only one color of a pair fills in a contrasting partner so text always stays readable. Theme palette colors are supported.
 
 = 1.4.1 =
 * Fix: on Safari and iOS, "Redirect immediately" could fail to navigate because WebKit does not treat a dropdown change as a user gesture (and blocks new-tab redirects as popups). These browsers now automatically show the Go button as a click-to-go fallback; all other browsers are unchanged.

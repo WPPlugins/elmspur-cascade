@@ -17,10 +17,12 @@
 	var registerBlockType = wp.blocks.registerBlockType;
 	var InspectorControls = wp.blockEditor.InspectorControls;
 	var useBlockProps = wp.blockEditor.useBlockProps;
+	var PanelColorSettings = wp.blockEditor.PanelColorSettings;
 	var PanelBody = wp.components.PanelBody;
 	var TextareaControl = wp.components.TextareaControl;
 	var TextControl = wp.components.TextControl;
 	var ToggleControl = wp.components.ToggleControl;
+	var SelectControl = wp.components.SelectControl;
 	var Notice = wp.components.Notice;
 	var Button = wp.components.Button;
 	var Modal = wp.components.Modal;
@@ -54,6 +56,84 @@
 		} catch ( e ) {
 			return null;
 		}
+	}
+
+	var COLOR_MODES = [ 'theme', 'light', 'dark', 'auto' ];
+	// Keep in sync with crd_sanitize_color() in elmspur-cascade.php.
+	var COLOR_RE = /^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|[a-z]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[0-9a-z.,%\s\/+-]+\)|var\(\s*--[a-z0-9_-]+\s*\))$/i;
+
+	// Scheme defaults, matching style.css.
+	var LIGHT_PAIR = { fg: '#1e1e1e', bg: '#ffffff' };
+	var DARK_PAIR = { fg: '#f0f0f0', bg: '#2b2b2e' };
+
+	/**
+	 * Relative luminance (0–1) of any CSS color the browser can resolve,
+	 * or null if it can't be resolved to sRGB (e.g. an undefined var()).
+	 */
+	function luminance( color ) {
+		var probe = document.createElement( 'span' );
+		probe.style.color = color;
+		if ( ! probe.style.color ) {
+			return null;
+		}
+		document.body.appendChild( probe );
+		var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec( getComputedStyle( probe ).color );
+		probe.remove();
+		if ( ! m ) {
+			return null;
+		}
+		var c = [ m[ 1 ], m[ 2 ], m[ 3 ] ].map( function ( v ) {
+			v = v / 255;
+			return v <= 0.03928 ? v / 12.92 : Math.pow( ( v + 0.055 ) / 1.055, 2.4 );
+		} );
+		return 0.2126 * c[ 0 ] + 0.7152 * c[ 1 ] + 0.0722 * c[ 2 ];
+	}
+
+	/**
+	 * A readable partner for a custom color, so a text color is never left
+	 * on the theme's/scheme's background (or vice versa) — e.g. white text
+	 * on a dark theme's white select background. `side` is the side the user
+	 * picked ('fg' or 'bg'); the opposite side of the contrasting pair is
+	 * returned. Unresolvable colors fall back to the given default pair.
+	 */
+	function contrastPartner( color, side, fallbackPair ) {
+		var lum = luminance( color );
+		var other = 'fg' === side ? 'bg' : 'fg';
+		if ( null === lum ) {
+			return fallbackPair[ other ];
+		}
+		// A light text color needs a dark background, and vice versa; a light
+		// background needs dark text.
+		var isLight = lum > 0.4;
+		if ( 'fg' === side ) {
+			return isLight ? DARK_PAIR.bg : LIGHT_PAIR.bg;
+		}
+		return isLight ? LIGHT_PAIR.fg : DARK_PAIR.fg;
+	}
+
+	/**
+	 * Wrapper class + inline custom properties for the dropdown colors.
+	 * Mirrors crd_color_attributes() in PHP so the preview matches.
+	 */
+	function colorProps( attrs ) {
+		var mode = COLOR_MODES.indexOf( attrs.colorMode ) !== -1 ? attrs.colorMode : 'theme';
+		var classes = [ 'crd-scheme-' + mode ];
+		var style = {};
+		function add( varName, value, flag ) {
+			if ( value && COLOR_RE.test( value ) ) {
+				style[ varName ] = value;
+				if ( flag ) {
+					classes.push( flag );
+				}
+			}
+		}
+		add( '--crd-custom-fg', attrs.selectTextColor, 'crd-has-fg' );
+		add( '--crd-custom-bg', attrs.selectBgColor, 'crd-has-bg' );
+		if ( 'auto' === mode ) {
+			add( '--crd-custom-fg-dark', attrs.selectTextColorDark );
+			add( '--crd-custom-bg-dark', attrs.selectBgColorDark );
+		}
+		return { className: classes.join( ' ' ), style: style };
 	}
 
 	function clone( tree ) {
@@ -253,8 +333,10 @@
 		var attrs = props.attributes;
 		var setAttributes = props.setAttributes;
 		var isNav = props.name === NAV_BLOCK;
+		var colors = colorProps( attrs );
 		var blockProps = useBlockProps( {
-			className: 'crd-cascade crd-cascade--editor' + ( isNav ? ' crd-cascade--nav' : '' ),
+			className: 'crd-cascade crd-cascade--editor' + ( isNav ? ' crd-cascade--nav' : '' ) + ' ' + colors.className,
+			style: colors.style,
 		} );
 		var menu = parseMenu( attrs.menuData );
 		var invalid = menu === null;
@@ -296,6 +378,28 @@
 				)
 			)
 			: null;
+
+		// Text and background are set as a pair: picking one when the other is
+		// empty fills the other with a contrasting color, and clearing either
+		// clears both, so a lone custom color can't end up unreadable against
+		// the theme's or scheme's other color.
+		var defaultPair = 'dark' === attrs.colorMode ? DARK_PAIR : LIGHT_PAIR;
+		function colorSetting( label, key, side, partnerKey, fallbackPair ) {
+			return {
+				label: label,
+				value: attrs[ key ] || undefined,
+				onChange: function ( v ) {
+					var next = {};
+					next[ key ] = v || '';
+					if ( ! v ) {
+						next[ partnerKey ] = '';
+					} else if ( ! attrs[ partnerKey ] ) {
+						next[ partnerKey ] = contrastPartner( v, side, fallbackPair );
+					}
+					setAttributes( next );
+				},
+			};
+		}
 
 		var sidebar = el(
 			InspectorControls,
@@ -345,6 +449,41 @@
 					} )
 					: null
 			),
+			el(
+				PanelBody,
+				{ title: __( 'Dropdown colors', 'elmspur-cascade' ), initialOpen: false },
+				el( SelectControl, {
+					label: __( 'Color mode', 'elmspur-cascade' ),
+					value: attrs.colorMode || 'theme',
+					options: [
+						{ value: 'theme', label: __( 'Theme default', 'elmspur-cascade' ) },
+						{ value: 'light', label: __( 'Light', 'elmspur-cascade' ) },
+						{ value: 'dark', label: __( 'Dark', 'elmspur-cascade' ) },
+						{ value: 'auto', label: __( "Auto (follow visitor's light/dark setting)", 'elmspur-cascade' ) },
+					],
+					help: __( 'Use Dark on dark themes if dropdown text is hard to read. "Theme default" leaves styling to your theme.', 'elmspur-cascade' ),
+					onChange: function ( v ) {
+						setAttributes( { colorMode: v } );
+					},
+				} )
+			),
+			el( PanelColorSettings, {
+				title: __( 'Custom dropdown colors', 'elmspur-cascade' ),
+				initialOpen: false,
+				colorSettings: [
+					colorSetting(
+						'auto' === attrs.colorMode ? __( 'Text (light mode)', 'elmspur-cascade' ) : __( 'Text', 'elmspur-cascade' ),
+						'selectTextColor', 'fg', 'selectBgColor', defaultPair
+					),
+					colorSetting(
+						'auto' === attrs.colorMode ? __( 'Background (light mode)', 'elmspur-cascade' ) : __( 'Background', 'elmspur-cascade' ),
+						'selectBgColor', 'bg', 'selectTextColor', defaultPair
+					),
+				].concat( 'auto' === attrs.colorMode ? [
+					colorSetting( __( 'Text (dark mode)', 'elmspur-cascade' ), 'selectTextColorDark', 'fg', 'selectBgColorDark', DARK_PAIR ),
+					colorSetting( __( 'Background (dark mode)', 'elmspur-cascade' ), 'selectBgColorDark', 'bg', 'selectTextColorDark', DARK_PAIR ),
+				] : [] ),
+			} ),
 			el(
 				PanelBody,
 				{ title: __( 'Placeholders', 'elmspur-cascade' ), initialOpen: false },

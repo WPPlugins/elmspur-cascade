@@ -3,7 +3,7 @@
  * Plugin Name:       Elmspur Cascade – Dropdown Redirect
  * Plugin URI:        https://elmspur.com/
  * Description:       A cascading dropdown redirect block for the WordPress block editor. Visitors pick from dependent dropdowns and are redirected to the matching URL. No form builder needed.
- * Version:           1.4.1
+ * Version:           1.5.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Elmspur
@@ -86,6 +86,77 @@ function crd_sanitize_tree( $items ) {
 }
 
 /**
+ * Validate a user-supplied CSS color. Accepts hex (#rgb, #rgba, #rrggbb,
+ * #rrggbbaa), a named color (e.g. "white"), a color function such as rgb(),
+ * hsl() or oklch() with plain numeric arguments, and a custom property
+ * reference such as var(--wp--preset--color--accent) from a theme palette.
+ * Anything else returns '' so nothing can break out of the inline style.
+ * Keep in sync with COLOR_RE in editor.js.
+ *
+ * @param mixed $color Raw attribute value.
+ * @return string
+ */
+function crd_sanitize_color( $color ) {
+	$color = trim( (string) $color );
+	$patterns = array(
+		'/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i',
+		'/^[a-z]+$/i',
+		'/^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[0-9a-z.,%\s\/+-]+\)$/i',
+		'/^var\(\s*--[a-z0-9_-]+\s*\)$/i',
+	);
+	foreach ( $patterns as $pattern ) {
+		if ( preg_match( $pattern, $color ) ) {
+			return $color;
+		}
+	}
+	return '';
+}
+
+/**
+ * Wrapper classes and inline custom properties for the dropdown colors.
+ * See the "Dropdown colors" section of style.css. Mirrored by colorProps()
+ * in editor.js so the editor preview matches.
+ *
+ * @param array $attributes Block attributes.
+ * @return array { class: string, style: string }
+ */
+function crd_color_attributes( $attributes ) {
+	$mode = isset( $attributes['colorMode'] ) ? $attributes['colorMode'] : 'theme';
+	if ( ! in_array( $mode, array( 'theme', 'light', 'dark', 'auto' ), true ) ) {
+		$mode = 'theme';
+	}
+
+	// attribute => [ custom property, class flag, auto mode only ].
+	$map = array(
+		'selectTextColor'     => array( '--crd-custom-fg', 'crd-has-fg', false ),
+		'selectBgColor'       => array( '--crd-custom-bg', 'crd-has-bg', false ),
+		'selectTextColorDark' => array( '--crd-custom-fg-dark', '', true ),
+		'selectBgColorDark'   => array( '--crd-custom-bg-dark', '', true ),
+	);
+	$classes = array( 'crd-scheme-' . $mode );
+	$style   = '';
+	foreach ( $map as $key => $entry ) {
+		list( $var, $flag, $auto_only ) = $entry;
+		if ( $auto_only && 'auto' !== $mode ) {
+			continue;
+		}
+		$color = isset( $attributes[ $key ] ) ? crd_sanitize_color( $attributes[ $key ] ) : '';
+		if ( '' === $color ) {
+			continue;
+		}
+		$style .= $var . ':' . $color . ';';
+		if ( $flag ) {
+			$classes[] = $flag;
+		}
+	}
+
+	return array(
+		'class' => implode( ' ', $classes ),
+		'style' => $style,
+	);
+}
+
+/**
  * Server-side render. Outputs one <select> per level actually used by the
  * menu (capped), and embeds the hierarchy as a JSON data attribute that
  * view.js reads on the front end.
@@ -132,9 +203,14 @@ function crd_render_block( $attributes, $content = '', $block = null ) {
 		? $attributes['buttonLabel']
 		: __( 'Go', 'elmspur-cascade' );
 
-	$wrapper_attributes = get_block_wrapper_attributes(
-		array( 'class' => 'crd-cascade' . ( $is_nav ? ' crd-cascade--nav' : '' ) )
+	$colors = crd_color_attributes( $attributes );
+	$extra  = array(
+		'class' => 'crd-cascade' . ( $is_nav ? ' crd-cascade--nav' : '' ) . ' ' . $colors['class'],
 	);
+	if ( '' !== $colors['style'] ) {
+		$extra['style'] = $colors['style'];
+	}
+	$wrapper_attributes = get_block_wrapper_attributes( $extra );
 
 	ob_start();
 	?>

@@ -33,6 +33,63 @@
 	cursor: not-allowed;
 }
 
+/* --- Dropdown colors ---
+   crd-scheme-theme (default) leaves the theme's form styles alone; the other
+   schemes set an explicit text/background pair so the dropdowns stay legible
+   on dark themes, where a theme may set light text but leave the browser's
+   white select background. Custom colors arrive as inline --crd-custom-*
+   properties from the block settings and override the scheme defaults.
+   color-scheme also makes the browser draw the open option list to match. */
+
+.crd-cascade.crd-scheme-light,
+.crd-cascade.crd-scheme-auto {
+	--crd-fg: var( --crd-custom-fg, #1e1e1e );
+	--crd-bg: var( --crd-custom-bg, #ffffff );
+	--crd-border: #8c8f94;
+	color-scheme: light;
+}
+
+.crd-cascade.crd-scheme-dark {
+	--crd-fg: var( --crd-custom-fg, #f0f0f0 );
+	--crd-bg: var( --crd-custom-bg, #2b2b2e );
+	--crd-border: #6b6b70;
+	color-scheme: dark;
+}
+
+/* Auto: follow the visitor's system light/dark setting. */
+@media ( prefers-color-scheme: dark ) {
+	.crd-cascade.crd-scheme-auto {
+		--crd-fg: var( --crd-custom-fg-dark, #f0f0f0 );
+		--crd-bg: var( --crd-custom-bg-dark, #2b2b2e );
+		--crd-border: #6b6b70;
+		color-scheme: dark;
+	}
+}
+
+.crd-cascade:is( .crd-scheme-light, .crd-scheme-dark, .crd-scheme-auto ) select.crd-level {
+	color: var( --crd-fg );
+	-webkit-text-fill-color: var( --crd-fg );
+	background-color: var( --crd-bg );
+	border-color: var( --crd-border );
+}
+
+.crd-cascade:is( .crd-scheme-light, .crd-scheme-dark, .crd-scheme-auto ) select.crd-level option {
+	color: var( --crd-fg );
+	background-color: var( --crd-bg );
+}
+
+/* Theme scheme with only custom colors set: apply just those. */
+.crd-cascade.crd-scheme-theme.crd-has-fg select.crd-level,
+.crd-cascade.crd-scheme-theme.crd-has-fg select.crd-level option {
+	color: var( --crd-custom-fg );
+	-webkit-text-fill-color: var( --crd-custom-fg );
+}
+
+.crd-cascade.crd-scheme-theme.crd-has-bg select.crd-level,
+.crd-cascade.crd-scheme-theme.crd-has-bg select.crd-level option {
+	background-color: var( --crd-custom-bg );
+}
+
 /* Auto-redirect mode hides the Go button; view.js removes this class to
    reveal it as a click-to-go fallback on Safari/iOS, where an automatic
    redirect from a <select> change is blocked. */
