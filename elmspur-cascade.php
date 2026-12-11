@@ -3,7 +3,7 @@
  * Plugin Name:       Elmspur Cascade – Dropdown Redirect
  * Plugin URI:        https://elmspur.com/
  * Description:       A cascading dropdown redirect block for the WordPress block editor. Visitors pick from dependent dropdowns and are redirected to the matching URL. No form builder needed.
- * Version:           1.5.0
+ * Version:           1.5.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Elmspur
@@ -14,6 +14,17 @@
  */
 
 defined( 'ABSPATH' ) || exit;
+
+/**
+ * Deepest cascade both blocks support: the front end, the visual builder and
+ * the per-level placeholder settings all read this one value (the editor gets
+ * it through crd_editor_settings()). To give a new level its own
+ * placeholder setting, also add a matching placeholderN attribute to
+ * block.json and nav/block.json: the editor only shows a field for declared
+ * attributes (WordPress drops undeclared ones on save), so until then the
+ * extra level has no field and uses the "Select…" fallback.
+ */
+const CRD_MAX_DEPTH = 5;
 
 /**
  * Register both blocks from their block.json files.
@@ -32,6 +43,36 @@ function crd_register_block() {
 		array(
 			'render_callback' => 'crd_render_block',
 		)
+	);
+}
+
+/**
+ * Hand the depth cap and the translated fallback placeholders to the shared
+ * editor script, so the editor and the front end use one list. Hooked to
+ * enqueue_block_editor_assets so this only runs on editor screens, not on
+ * every request.
+ */
+function crd_editor_inline_settings() {
+	wp_add_inline_script(
+		generate_block_asset_handle( 'crd/cascading-redirect', 'editorScript' ),
+		'window.crdCascade = ' . wp_json_encode( crd_editor_settings() ) . ';',
+		'before'
+	);
+}
+add_action( 'enqueue_block_editor_assets', 'crd_editor_inline_settings' );
+
+/**
+ * Settings the editor script reads from window.crdCascade.
+ *
+ * @return array
+ */
+function crd_editor_settings() {
+	return array(
+		'maxDepth'  => CRD_MAX_DEPTH,
+		'fallbacks' => array(
+			'main' => crd_fallback_placeholders( false ),
+			'nav'  => crd_fallback_placeholders( true ),
+		),
 	);
 }
 add_action( 'init', 'crd_register_block' );
@@ -157,6 +198,50 @@ function crd_color_attributes( $attributes ) {
 }
 
 /**
+ * Text each level shows when its placeholder is missing or empty: a named
+ * default per block for levels 1–3, then "Select…" up to CRD_MAX_DEPTH. The
+ * placeholder attributes have no block.json defaults (WordPress doesn't
+ * translate those), so these translated strings are what visitors see until
+ * the user sets their own. The editor receives this same list through
+ * crd_editor_settings().
+ *
+ * @param bool $is_nav Whether this is the Menu Item (nav) block.
+ * @return string[] One string per level, CRD_MAX_DEPTH in all.
+ */
+function crd_fallback_placeholders( $is_nav ) {
+	$named = $is_nav
+		? array(
+			__( 'Go to…', 'elmspur-cascade' ),
+			__( 'Then…', 'elmspur-cascade' ),
+			__( 'Finally…', 'elmspur-cascade' ),
+		)
+		: array(
+			__( 'Select a category…', 'elmspur-cascade' ),
+			__( 'Select an option…', 'elmspur-cascade' ),
+			__( 'Select a destination…', 'elmspur-cascade' ),
+		);
+	return array_pad( array_slice( $named, 0, CRD_MAX_DEPTH ), CRD_MAX_DEPTH, __( 'Select…', 'elmspur-cascade' ) );
+}
+
+/**
+ * Trims a placeholder the way JavaScript's String.prototype.trim() does, so a
+ * value made only of Unicode whitespace (NBSP, U+3000, …) counts as empty on
+ * the front end exactly as it does in the editor preview. PHP's trim() only
+ * strips ASCII whitespace.
+ *
+ * @param string $value Raw placeholder text.
+ * @return string
+ */
+function crd_trim_placeholder( $value ) {
+	// Exactly the characters String.prototype.trim() removes, spelled out so
+	// the result doesn't depend on the PCRE build's Unicode version.
+	$ws      = '\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';
+	$trimmed = preg_replace( '/^[' . $ws . ']+|[' . $ws . ']+$/u', '', $value );
+	// preg_replace() returns null on invalid UTF-8; fall back to an ASCII trim.
+	return null === $trimmed ? trim( $value ) : $trimmed;
+}
+
+/**
  * Server-side render. Outputs one <select> per level actually used by the
  * menu (capped), and embeds the hierarchy as a JSON data attribute that
  * view.js reads on the front end.
@@ -182,19 +267,15 @@ function crd_render_block( $attributes, $content = '', $block = null ) {
 	}
 	$data = crd_sanitize_tree( $data );
 
-	// Render as many dropdowns as the menu actually uses, up to a sane
-	// upper bound of 5 levels (a supportable depth for every install).
-	$levels = max( 1, min( crd_tree_depth( $data ), 5 ) );
+	// Render as many dropdowns as the menu actually uses, up to the cap.
+	$levels = max( 1, min( crd_tree_depth( $data ), CRD_MAX_DEPTH ) );
 
-	$named_placeholders = array(
-		isset( $attributes['placeholder1'] ) ? $attributes['placeholder1'] : __( 'Select a category…', 'elmspur-cascade' ),
-		isset( $attributes['placeholder2'] ) ? $attributes['placeholder2'] : __( 'Select an option…', 'elmspur-cascade' ),
-		isset( $attributes['placeholder3'] ) ? $attributes['placeholder3'] : __( 'Select a destination…', 'elmspur-cascade' ),
-	);
-
-	$placeholders = array();
+	$fallback_placeholders = crd_fallback_placeholders( $is_nav );
+	$placeholders          = array();
 	for ( $i = 0; $i < $levels; $i++ ) {
-		$placeholders[] = isset( $named_placeholders[ $i ] ) ? $named_placeholders[ $i ] : __( 'Select…', 'elmspur-cascade' );
+		$key   = 'placeholder' . ( $i + 1 );
+		$value = isset( $attributes[ $key ] ) ? crd_trim_placeholder( (string) $attributes[ $key ] ) : '';
+		$placeholders[] = '' !== $value ? $value : $fallback_placeholders[ $i ];
 	}
 
 	$auto_redirect = ! empty( $attributes['autoRedirect'] );

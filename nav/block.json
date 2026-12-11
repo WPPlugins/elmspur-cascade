@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "crd/cascading-redirect-nav",
-	"version": "1.5.0",
+	"version": "1.5.1",
 	"title": "Cascading Dropdowns — Menu Item",
 	"category": "widgets",
 	"icon": "randomize",
@@ -26,16 +26,19 @@
 			"default": "[\n  {\n    \"label\": \"Category A\",\n    \"children\": [\n      {\n        \"label\": \"Subcategory A1\",\n        \"children\": [\n          { \"label\": \"Page one\", \"url\": \"https://example.com/a/a1/one\" },\n          { \"label\": \"Page two\", \"url\": \"https://example.com/a/a1/two\" }\n        ]\n      }\n    ]\n  }\n]"
 		},
 		"placeholder1": {
-			"type": "string",
-			"default": "Go to…"
+			"type": "string"
 		},
 		"placeholder2": {
-			"type": "string",
-			"default": "Then…"
+			"type": "string"
 		},
 		"placeholder3": {
-			"type": "string",
-			"default": "Finally…"
+			"type": "string"
+		},
+		"placeholder4": {
+			"type": "string"
+		},
+		"placeholder5": {
+			"type": "string"
 		},
 		"autoRedirect": {
 			"type": "boolean",

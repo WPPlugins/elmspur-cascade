@@ -114,9 +114,12 @@
 
 /* --- Nav variant: compact, inline with menu items --- */
 
+/* No flex-wrap override: the nav variant keeps the base rule's wrap, so a
+   4–5 level row that is wider than a phone (or a desktop nav bar) wraps,
+   while short menus that fit stay on one compact row. */
 .crd-cascade--nav {
 	display: inline-flex;
-	flex-wrap: nowrap;
+	max-width: 100%;
 	gap: 0.35em;
 	align-items: center;
 }
@@ -143,4 +146,14 @@
 
 .wp-block-navigation__responsive-container.is-menu-open .crd-cascade--nav select.crd-level {
 	max-width: none;
+}
+
+/* iOS Safari zooms the page when a form control under 16px is focused.
+   Navigation text is often smaller than that, so give the dropdowns a 16px
+   minimum on iOS only (the only browser engine that zooms on focus), at
+   every screen width: iPads and landscape phones included. */
+@supports ( -webkit-touch-callout: none ) {
+	.crd-cascade select.crd-level {
+		font-size: max( 16px, 1em );
+	}
 }

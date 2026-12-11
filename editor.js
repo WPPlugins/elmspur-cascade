@@ -15,6 +15,7 @@
 	'use strict';
 
 	var registerBlockType = wp.blocks.registerBlockType;
+	var getBlockType = wp.blocks.getBlockType;
 	var InspectorControls = wp.blockEditor.InspectorControls;
 	var useBlockProps = wp.blockEditor.useBlockProps;
 	var PanelColorSettings = wp.blockEditor.PanelColorSettings;
@@ -30,9 +31,14 @@
 	var Fragment = wp.element.Fragment;
 	var useState = wp.element.useState;
 	var __ = wp.i18n.__;
+	var sprintf = wp.i18n.sprintf;
 
-	// Cascade levels supported by the visual builder.
-	var MAX_DEPTH = 5;
+	// Set by crd_editor_settings() in elmspur-cascade.php: the depth cap and
+	// the translated fallback placeholders, so the editor and the front end
+	// share one source. The defaults only matter if that script is missing.
+	var SETTINGS = window.crdCascade || {};
+	var MAX_DEPTH = SETTINGS.maxDepth || 5;
+	var FALLBACKS = SETTINGS.fallbacks || {};
 	var NAV_BLOCK = 'crd/cascading-redirect-nav';
 
 	function treeDepth( items, level ) {
@@ -326,6 +332,44 @@
 	}
 
 	/**
+	 * Text each level shows when its placeholder field is empty, from
+	 * crd_fallback_placeholders() in PHP: one string per level.
+	 */
+	function fallbackPlaceholdersFor( isNav ) {
+		var list = FALLBACKS[ isNav ? 'nav' : 'main' ] || [];
+		var out = [];
+		for ( var i = 0; i < MAX_DEPTH; i++ ) {
+			out.push( list[ i ] || __( 'Select…', 'elmspur-cascade' ) );
+		}
+		return out;
+	}
+
+	/**
+	 * How many levels (1, 2, …) have a placeholderN attribute declared in
+	 * the block's block.json, up to MAX_DEPTH. Only those get a sidebar
+	 * field: WordPress drops undeclared attributes on save, so a field for
+	 * one would silently lose what the user types.
+	 */
+	function declaredPlaceholderLevels( blockName ) {
+		var type = getBlockType( blockName );
+		var attributes = ( type && type.attributes ) || {};
+		var n = 0;
+		while ( n < MAX_DEPTH && attributes[ 'placeholder' + ( n + 1 ) ] ) {
+			n++;
+		}
+		return n;
+	}
+
+	/**
+	 * A placeholder's text, or '' if it is empty or only whitespace.
+	 * String.prototype.trim() strips Unicode whitespace (NBSP, U+3000, …);
+	 * crd_trim_placeholder() in PHP strips the same set.
+	 */
+	function cleanPlaceholder( value ) {
+		return ( value || '' ).trim();
+	}
+
+	/**
 	 * Shared edit component. Detects which block it is rendering via
 	 * props.name and adjusts the preview class for the nav variant.
 	 */
@@ -333,6 +377,7 @@
 		var attrs = props.attributes;
 		var setAttributes = props.setAttributes;
 		var isNav = props.name === NAV_BLOCK;
+		var fallbackPlaceholders = fallbackPlaceholdersFor( isNav );
 		var colors = colorProps( attrs );
 		var blockProps = useBlockProps( {
 			className: 'crd-cascade crd-cascade--editor' + ( isNav ? ' crd-cascade--nav' : '' ) + ' ' + colors.className,
@@ -487,26 +532,23 @@
 			el(
 				PanelBody,
 				{ title: __( 'Placeholders', 'elmspur-cascade' ), initialOpen: false },
-				el( TextControl, {
-					label: __( 'Level 1 placeholder', 'elmspur-cascade' ),
-					value: attrs.placeholder1,
-					onChange: function ( v ) {
-						setAttributes( { placeholder1: v } );
-					},
-				} ),
-				el( TextControl, {
-					label: __( 'Level 2 placeholder', 'elmspur-cascade' ),
-					value: attrs.placeholder2,
-					onChange: function ( v ) {
-						setAttributes( { placeholder2: v } );
-					},
-				} ),
-				el( TextControl, {
-					label: __( 'Level 3 placeholder', 'elmspur-cascade' ),
-					value: attrs.placeholder3,
-					onChange: function ( v ) {
-						setAttributes( { placeholder3: v } );
-					},
+				// One field per level with a declared placeholder attribute.
+				// The grey hint is the text that level shows when left empty.
+				fallbackPlaceholders.slice( 0, declaredPlaceholderLevels( props.name ) ).map( function ( hint, i ) {
+					var n = i + 1;
+					var key = 'placeholder' + n;
+					return el( TextControl, {
+						key: key,
+						/* translators: %d: dropdown level number. */
+						label: sprintf( __( 'Level %d placeholder', 'elmspur-cascade' ), n ),
+						value: attrs[ key ] || '',
+						placeholder: hint,
+						onChange: function ( v ) {
+							var update = {};
+							update[ key ] = v;
+							setAttributes( update );
+						},
+					} );
 				} )
 			),
 			el(
@@ -541,13 +583,12 @@
 			);
 		}
 
-		var namedPlaceholders = [ attrs.placeholder1, attrs.placeholder2, attrs.placeholder3 ];
 		var levels = Math.max( 1, Math.min( treeDepth( menu || [] ), MAX_DEPTH ) );
 		var previewSelects = [];
 		for ( var lv = 0; lv < levels; lv++ ) {
 			previewSelects.push(
 				previewSelect(
-					namedPlaceholders[ lv ] || __( 'Select…', 'elmspur-cascade' ),
+					cleanPlaceholder( attrs[ 'placeholder' + ( lv + 1 ) ] ) || fallbackPlaceholders[ lv ],
 					0 === lv ? ( menu || [] ) : [],
 					0 !== lv,
 					'lv' + lv

@@ -4,7 +4,7 @@ Tags: cascading dropdown, dropdown redirect, dependent dropdown, block editor, r
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -101,6 +101,13 @@ An array of items. Each item has a "label" and either "children" (an array of mo
 * Custom dropdown colors — text and background, in any color mode (light and dark pairs in Auto).
 
 == Changelog ==
+
+= 1.5.1 =
+* Fix: the Menu Item block with 4 or 5 levels no longer runs off the side of the screen on phones (portrait or landscape) when it is shown outside the mobile menu overlay. Its dropdowns now wrap onto a new row when they don't fit; shorter menus that fit stay on one row.
+* Fix: tapping a dropdown on iPhone or iPad no longer zooms the page.
+* New: placeholder text settings for levels 4 and 5, in both the main block and the Menu Item block. The Placeholders panel now has a field for all 5 levels.
+* Fix: a placeholder field left empty now falls back to the default text on the live site, instead of showing a blank dropdown with no screen-reader label.
+* Fix: default placeholder text is now translated on non-English sites for every level. Previously levels 1–3 always showed English defaults. Text you have typed yourself is unchanged.
 
 = 1.5.0 =
 * New: "Dropdown colors" setting — Theme default, Light, Dark, or Auto (follows the visitor's system light/dark preference). Fixes white-on-white dropdown text on dark themes.
